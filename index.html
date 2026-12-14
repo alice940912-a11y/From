@@ -1,0 +1,2474 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="《夢魘絕鎮 (FROM)》單頁式影集介紹網站：完整收錄劇情背景、全五季官方預告片、影集規格與播映時間軸、8 位主要演員介紹與劇照藝廊。"
+    />
+    <title>夢魘絕鎮 FROM｜影集介紹網站</title>
+
+    <!-- Tailwind CSS CDN：支援所有響應式斷點與自訂色票 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React 18 & ReactDOM 18 UMD 正式版 -->
+    <script
+      crossorigin
+      src="https://unpkg.com/react@18/umd/react.production.min.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"
+    ></script>
+
+    <!-- Babel Standalone：於瀏覽器端即時編譯 JSX 元件 -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body class="bg-[#0B0D0E] text-[#F4F4F5] antialiased">
+    <div id="root">
+      <!-- 初始載入過渡畫面（React 掛載完成後自動替換） -->
+      <div
+        style="
+          min-height: 100vh;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background-color: #0b0d0e;
+          color: #9ca6b0;
+          font-family: system-ui, -apple-system, sans-serif;
+          gap: 12px;
+        "
+      >
+        <div
+          style="
+            width: 36px;
+            height: 36px;
+            border: 3px solid #23292e;
+            border-top-color: #f59e0b;
+            border-radius: 9999px;
+            animation: spin 0.9s linear infinite;
+          "
+        ></div>
+        <p style="font-size: 13px; letter-spacing: 0.15em">
+          正在載入《夢魘絕鎮 FROM》影集檔案...
+        </p>
+        <style>
+          @keyframes spin {
+            to {
+              transform: rotate(360deg);
+            }
+          }
+        </style>
+      </div>
+    </div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useCallback, useRef, Component } = React;
+
+      /**
+       * ============================================================================
+       * 《夢魘絕鎮 (FROM)》單頁式影集介紹網站（獨立單檔可直接部署版）
+       * ----------------------------------------------------------------------------
+       * 視覺方向：懸疑驚悚定調（低彩度深林炭灰、高對比迷霧白、暮光琥珀局部焦點）
+       * 動態元件配置（克制使用，僅服務內容層級與操作引導）：
+       *  1. TextAnimate   → Hero 主標題與中文標語，模擬迷霧散開的字元漸顯
+       *  2. ShimmerButton → Hero「觀看官方預告」主按鈕，以暮光琥珀流光提示主要行動
+       *  3. BentoGrid / BentoCard → Series Info 影集資訊網格，搭配低干擾滑鼠聚光燈回饋
+       *  4. BlurFade      → Gallery 劇照藝廊，隨捲動進入視窗由微霧淡入清晰
+       * 無障礙與 RWD 支援：全面支援 prefers-reduced-motion、44px 觸控熱區與三段斷點自適應
+       * ============================================================================
+       */
+
+      // ----------------------------------------------------------------------------
+      // 錯誤邊界（ErrorBoundary）：捕捉非預期渲染錯誤，避免整個畫面空白
+      // ----------------------------------------------------------------------------
+      class ErrorBoundary extends Component {
+        constructor(props) {
+          super(props);
+          this.state = { hasError: false, errorMessage: "" };
+        }
+
+        static getDerivedStateFromError(error) {
+          return {
+            hasError: true,
+            errorMessage: error ? String(error.message || error) : "未知錯誤",
+          };
+        }
+
+        render() {
+          if (this.state.hasError) {
+            return (
+              <div className="flex min-h-screen items-center justify-center bg-[#0B0D0E] p-6 text-[#F4F4F5]">
+                <div className="max-w-md rounded-xl border border-[#23292E] bg-[#13171A] p-6 text-center">
+                  <h2 className="text-lg font-bold text-amber-400">
+                    畫面渲染發生異常
+                  </h2>
+                  <p className="mt-2 text-sm text-[#9CA6B0]">
+                    {this.state.errorMessage}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      this.setState({ hasError: false, errorMessage: "" })
+                    }
+                    className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-[#0B0D0E] hover:bg-amber-500"
+                  >
+                    重新嘗試載入
+                  </button>
+                </div>
+              </div>
+            );
+          }
+          return this.props.children;
+        }
+      }
+
+      // ----------------------------------------------------------------------------
+      // 原生內嵌 SVG 圖示元件（相容 React 18，避免外部圖示套件版本衝突）
+      // ----------------------------------------------------------------------------
+      function Icon({ name, className = "h-4 w-4", filled = false }) {
+        const baseProps = {
+          viewBox: "0 0 24 24",
+          fill: filled ? "currentColor" : "none",
+          stroke: "currentColor",
+          strokeWidth: "2",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          className,
+          "aria-hidden": "true",
+        };
+
+        switch (name) {
+          case "compass":
+            return (
+              <svg {...baseProps}>
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+              </svg>
+            );
+          case "menu":
+            return (
+              <svg {...baseProps}>
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            );
+          case "x":
+            return (
+              <svg {...baseProps}>
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            );
+          case "play":
+            return (
+              <svg {...baseProps}>
+                <polygon points="6 3 20 12 6 21 6 3" />
+              </svg>
+            );
+          case "bookOpen":
+            return (
+              <svg {...baseProps}>
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+            );
+          case "arrowUp":
+            return (
+              <svg {...baseProps}>
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+            );
+          case "externalLink":
+            return (
+              <svg {...baseProps}>
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            );
+          case "calendar":
+            return (
+              <svg {...baseProps}>
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            );
+          case "layers":
+            return (
+              <svg {...baseProps}>
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+            );
+          case "tv":
+            return (
+              <svg {...baseProps}>
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
+                <polyline points="17 2 12 7 7 2" />
+              </svg>
+            );
+          case "clock":
+            return (
+              <svg {...baseProps}>
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            );
+          case "clapperboard":
+            return (
+              <svg {...baseProps}>
+                <path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8H4Z" />
+                <path d="m4 11-.88-2.87a2 2 0 0 1 1.33-2.5l11.48-3.5a2 2 0 0 1 2.5 1.32l.87 2.87L4 11.01Z" />
+                <path d="m6.6 4.99 3.38 4.2" />
+                <path d="m11.86 3.38 3.38 4.2" />
+              </svg>
+            );
+          case "globe":
+            return (
+              <svg {...baseProps}>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+            );
+          case "shield":
+            return (
+              <svg {...baseProps}>
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+            );
+          case "sparkles":
+            return (
+              <svg {...baseProps}>
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+              </svg>
+            );
+          case "award":
+            return (
+              <svg {...baseProps}>
+                <circle cx="12" cy="8" r="7" />
+                <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+              </svg>
+            );
+          case "user":
+            return (
+              <svg {...baseProps}>
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            );
+          case "maximize":
+            return (
+              <svg {...baseProps}>
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+            );
+          case "chevronLeft":
+            return (
+              <svg {...baseProps}>
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            );
+          case "chevronRight":
+            return (
+              <svg {...baseProps}>
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            );
+          case "info":
+            return (
+              <svg {...baseProps}>
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+            );
+          case "refresh":
+            return (
+              <svg {...baseProps}>
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+            );
+          case "alert":
+            return (
+              <svg {...baseProps}>
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            );
+          default:
+            return null;
+        }
+      }
+
+      // ----------------------------------------------------------------------------
+      // 中央資料層（SERIES_DATA）：集中管理所有經查核之影集內容與合法授權素材
+      // ----------------------------------------------------------------------------
+      const SERIES_DATA = {
+        siteName: "SERIES ARCHIVE",
+        titleZh: "夢魘絕鎮",
+        titleEn: "FROM",
+        taglineZh: "進得來，出不去；日落之後，真正的恐懼才要現身。",
+        taglineEn: "Become What You Fear. Fear What You Become.",
+        heroBadge: "MGM+ 原創懸疑驚悚影集・第 1～4 季熱播・第 5 季最終章已殺青",
+        heroVideoId: "GV-amY8PMu0",
+        heroCovers: [
+          {
+            id: "s4-official",
+            label: "第四季主視覺",
+            videoId: "GV-amY8PMu0",
+            credit: "MGM+ / Rotten Tomatoes TV 第四季官方 HD 主視覺",
+          },
+          {
+            id: "s1-classic",
+            label: "第一季經典",
+            videoId: "pDHqAj4eJcM",
+            credit: "MGM+ / Rotten Tomatoes TV 第一季官方視覺",
+          },
+          {
+            id: "s2-arrival",
+            label: "第二季新危機",
+            videoId: "QYwb-Vk4FlA",
+            credit: "MGM+ / Rotten Tomatoes TV 第二季官方視覺",
+          },
+          {
+            id: "s3-winter",
+            label: "第三季絕境",
+            videoId: "kyewNME3hm8",
+            credit: "MGM+ / Rotten Tomatoes TV 第三季 Comic-Con 官方視覺",
+          },
+          {
+            id: "s5-wrap",
+            label: "第五季最終章",
+            videoId: "mYFVdeqYuTg",
+            credit: "MGM+ / Rotten Tomatoes TV 第五季全劇殺青官方紀念視覺",
+          },
+        ],
+        genres: ["科幻", "恐怖", "懸疑驚悚", "生存謎團"],
+
+        // 01 導覽列錨點清單
+        navItems: [
+          { id: "synopsis", label: "劇情介紹" },
+          { id: "trailer", label: "官方預告" },
+          { id: "info", label: "影集資訊" },
+          { id: "cast", label: "演員陣容" },
+          { id: "gallery", label: "劇照藝廊" },
+        ],
+
+        // 03 劇情介紹（144 字無雷摘要與三大核心看點）
+        synopsis:
+          "美國中部存在一座地圖找不到的詭異小鎮，凡在公路上遇見倒塌巨樹並繞道者，都會陷入無止盡的道路循環、永遠受困其中。白天居民分工維持日常並尋找出口，一旦太陽西下，則必須躲入屋內並掛上神秘護身符——因為擁有親切人類外貌的恐怖怪物會在黑夜現身獵殺。隨著馬修斯一家闖入，小鎮深處的駭人秘密正逐步揭曉。",
+        highlights: [
+          {
+            id: "team",
+            badge: "黃金幕後班底",
+            icon: "sparkles",
+            title: "《LOST 檔案》主創團隊操刀",
+            description:
+              "由約翰·格里芬創作，《LOST 檔案》與《權力遊戲》導演傑克·班德執導、傑夫·平克納統籌，羅素兄弟旗下 AGBO 共同監製。",
+          },
+          {
+            id: "rules",
+            badge: "規則恐怖張力",
+            icon: "shield",
+            title: "日落宵禁與雙社群生存哲學",
+            description:
+              "以「日落入室、懸掛護身符、切勿回應呼喚」建立高壓生存規則，刻畫鎮區與聚居之屋截然不同的求生信念。",
+          },
+          {
+            id: "acclaim",
+            badge: "四季口碑長紅",
+            icon: "award",
+            title: "爛番茄 93%～100% 高度肯定",
+            description:
+              "第 1 至第 4 季影評新鮮度全數穩居 93% 以上並獲土星獎肯定，第 5 季最終章已於 2026 年 12 月殺青。",
+          },
+        ],
+
+        // 04 官方預告片清單（全五季：已驗證之官方授權 YouTube 頻道）
+        trailers: [
+          {
+            id: "s1-official",
+            seasonTag: "SEASON 01・2022",
+            tabLabel: "第一季預告（無雷入門）",
+            title: "FROM Season 1 Official Trailer",
+            channel: "Rotten Tomatoes TV（官方授權頻道）",
+            duration: "03:27",
+            youtubeId: "pDHqAj4eJcM",
+            watchUrl: "https://www.youtube.com/watch?v=pDHqAj4eJcM",
+            description:
+              "無雷入坑首選：完整呈現馬修斯一家誤闖循環公路、小鎮日落宵禁規則與夜行怪物的第一印象。",
+          },
+          {
+            id: "s2-official",
+            seasonTag: "SEASON 02・2023",
+            tabLabel: "第二季官方預告",
+            title: "FROM Season 2 Official Trailer",
+            channel: "Rotten Tomatoes TV（官方授權頻道）",
+            duration: "02:50",
+            youtubeId: "QYwb-Vk4FlA",
+            watchUrl: "https://www.youtube.com/watch?v=QYwb-Vk4FlA",
+            description:
+              "載滿陌生乘客的長途巴士駛入小鎮，帶來更多混亂與未知變數，地底與森林深處的新威脅同步浮現。",
+          },
+          {
+            id: "s3-official",
+            seasonTag: "SEASON 03・2024",
+            tabLabel: "第三季官方預告",
+            title: "FROM Season 3 Comic-Con Official Trailer",
+            channel: "Rotten Tomatoes TV（官方授權頻道）",
+            duration: "02:36",
+            youtubeId: "kyewNME3hm8",
+            watchUrl: "https://www.youtube.com/watch?v=kyewNME3hm8",
+            description:
+              "小鎮迎來前所未見的氣候驟變與物資危機，怪物展開更殘酷的心理攻勢，居民被迫直面最黑暗的真相。",
+          },
+          {
+            id: "s4-tw",
+            seasonTag: "SEASON 04・2026",
+            tabLabel: "第四季預告（繁體中字）",
+            title: "《夢魘絕鎮：第四季》台灣官方預告",
+            channel: "CATCHPLAY PLUS（台灣官方頻道）",
+            duration: "02:12",
+            youtubeId: "uwUvPHk15Xs",
+            watchUrl: "https://www.youtube.com/watch?v=uwUvPHk15Xs",
+            description:
+              "台灣與美同步跟播：隨著謎團步步逼近核心，黃衣人的威脅浮上檯面，鎮民迎來更嚴峻的生死考驗。",
+          },
+          {
+            id: "s4-en",
+            seasonTag: "SEASON 04・2026",
+            tabLabel: "第四季預告（英文原版）",
+            title: "FROM Season 4 Official Trailer",
+            channel: "Rotten Tomatoes TV（官方授權頻道）",
+            duration: "02:22",
+            youtubeId: "GV-amY8PMu0",
+            watchUrl: "https://www.youtube.com/watch?v=GV-amY8PMu0",
+            description:
+              "國際版第四季正式預告：備援可嵌入來源，呈現小鎮居民在謎團逼近時的最新危機。",
+          },
+          {
+            id: "s5-wrap",
+            seasonTag: "SEASON 05 FINAL・2027 預定",
+            tabLabel: "第五季最終章（官方殺青紀念）",
+            title: "FROM Series Wrap on Production #MGMPlus",
+            channel: "Rotten Tomatoes TV / MGM+（2026/12/11 官方釋出）",
+            duration: "00:40",
+            youtubeId: "mYFVdeqYuTg",
+            watchUrl: "https://www.youtube.com/watch?v=mYFVdeqYuTg",
+            description:
+              "最終季正式預告尚未公開（待確認）。此為 MGM+ 官方於 2026 年 12 月 11 日釋出的全劇殺青紀念影片，由哈羅·佩里紐與主要卡司現身片場宣告第五季拍攝完成。",
+          },
+        ],
+
+        // 05 影集基本資訊（對應 Bento Grid 7 格結構與五季播映時間軸）
+        seriesInfo: [
+          {
+            id: "premiere",
+            label: "全球首播日期",
+            value: "2022 年 2 月 20 日",
+            subtext: "美國 Epix 首播（頻道後更名為 MGM+）",
+            icon: "calendar",
+            span: "normal",
+          },
+          {
+            id: "seasons",
+            label: "總季數與集數（含最新續訂進度）",
+            value: "已播出 4 季・共 40 集（每季 10 集）",
+            subtext:
+              "S1 (2022) / S2 (2023) / S3 (2024) / S4 (2026)｜第五季（最終季）已於 2026/12/11 正式殺青，預定 2027 年播出",
+            icon: "layers",
+            span: "wide",
+          },
+          {
+            id: "genre",
+            label: "影集類型與分級",
+            value: "科幻 / 恐怖 / 懸疑驚悚",
+            subtext: "美國分級：TV-MA（含懸疑、暴力與恐怖元素）",
+            icon: "info",
+            span: "normal",
+          },
+          {
+            id: "runtime",
+            label: "單集片長",
+            value: "約 46 – 60 分鐘",
+            subtext: "主題曲：Pixies〈Que Sera, Sera〉",
+            icon: "clock",
+            span: "normal",
+          },
+          {
+            id: "creators",
+            label: "主創與主要導演",
+            value: "約翰·格里芬 / 傑克·班德",
+            subtext: "節目統籌：傑夫·平克納（Jeff Pinkner）",
+            icon: "clapperboard",
+            span: "normal",
+          },
+          {
+            id: "country",
+            label: "製作國家 / 主要取景地",
+            value: "美國製作（英語）",
+            subtext: "實景拍攝於加拿大新斯科細亞省（Nova Scotia）",
+            icon: "globe",
+            span: "normal",
+          },
+          {
+            id: "platform",
+            label: "台灣與海外正版播出平台",
+            value: "台灣 CATCHPLAY+ ／ 美國 MGM+",
+            subtext:
+              "台灣由 CATCHPLAY+ 全 1～4 季正版上架，並為全台唯一與美國同步跟播第四季平台",
+            icon: "tv",
+            span: "wide",
+          },
+        ],
+
+        seasonsTimeline: [
+          {
+            season: "Season 1",
+            title: "第一季",
+            year: "2022/02/20 – 04/10",
+            episodes: "10 集",
+            rating: "爛番茄 96%",
+            status: "已播畢",
+            summary:
+              "馬修斯一家誤闖無法離開的循環小鎮，揭開日落宵禁、護身符與夜行怪物的生存法則。",
+          },
+          {
+            season: "Season 2",
+            title: "第二季",
+            year: "2023/04/23 – 06/25",
+            episodes: "10 集",
+            rating: "爛番茄 93%",
+            status: "已播畢",
+            summary:
+              "新巴士載來大批陌生人打破脆弱平衡，居民在追查小鎮本質時遭遇更多未知異象。",
+          },
+          {
+            season: "Season 3",
+            title: "第三季",
+            year: "2024/09/22 – 11/24",
+            episodes: "10 集",
+            rating: "爛番茄 100%",
+            status: "已播畢",
+            summary:
+              "寒冬與飢荒威脅迫近，怪物採取更致命的心理博弈，小鎮深層歷史開始浮出水面。",
+          },
+          {
+            season: "Season 4",
+            title: "第四季",
+            year: "2026/04/19 – 06/28",
+            episodes: "10 集",
+            rating: "爛番茄 96%",
+            status: "已播畢",
+            summary:
+              "黃衣人線索浮現且台灣 CATCHPLAY+ 同步跟播，眾人離逃出小鎮的關鍵真相更進一步。",
+          },
+          {
+            season: "Season 5",
+            title: "第五季（最終季）",
+            year: "預定 2027 年首播（日期未定）",
+            episodes: "集數待確認",
+            rating: "2026/12/11 殺青",
+            status: "後期製作中",
+            summary:
+              "全劇最終篇章已於加拿大新斯科細亞省正式殺青，將為延續五季的怪物與小鎮謎團畫下句點。",
+          },
+        ],
+
+        // 06 主要演員陣容（8 位核心角色，肖像皆取自 Wikimedia Commons 創用 CC 授權）
+        cast: [
+          {
+            id: "boyd",
+            nameZh: "哈羅·佩里紐",
+            nameEn: "Harold Perrineau",
+            character: "博伊德·史蒂芬斯",
+            characterEn: "Boyd Stevens",
+            roleTag: "小鎮警長",
+            bio: "退役美軍，小鎮自發推舉的領袖。每日黃昏搖鈴巡邏示警，儘管背負家庭傷痛與父子隔閡，仍拼盡全力守護鎮民並追尋逃離契機。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Harold_Perrineau%2C_Constantine%2C_2014_Comic_Con_(cropped).jpg?width=600",
+            credit: "Derek Hofmann / CC BY-SA 2.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Harold_Perrineau,_Constantine,_2014_Comic_Con_(cropped).jpg",
+          },
+          {
+            id: "tabitha",
+            nameZh: "卡塔琳娜·珊迪諾·莫雷諾",
+            nameEn: "Catalina Sandino Moreno",
+            character: "塔比莎·馬修斯",
+            characterEn: "Tabitha Matthews",
+            roleTag: "馬修斯一家",
+            bio: "與丈夫和一雙兒女誤闖小鎮的新來者。剛經歷喪子之痛的她拒絕屈服於命運，執著於追查小鎮電力來源與地底謎團背後的真相。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Catalina_Sandino_Moreno_2022.jpg?width=600",
+            credit: "AMFM STUDIOS LLC / CC BY 3.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Catalina_Sandino_Moreno_2022.jpg",
+          },
+          {
+            id: "jim",
+            nameZh: "伊昂·拜利",
+            nameEn: "Eion Bailey",
+            character: "吉姆·馬修斯",
+            characterEn: "Jim Matthews",
+            roleTag: "工程師父親",
+            bio: "塔比莎的丈夫、雲霄飛車工程師。個性務實且護家心切，抵達小鎮後試圖以科學與工程思維破解環境異常，搭建無線電塔向外界求援。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Eion_Bailey_2012.jpg?width=600",
+            credit: "Wikimedia Commons / CC BY-SA 2.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Eion_Bailey_2012.jpg",
+          },
+          {
+            id: "jade",
+            nameZh: "大衛·阿爾佩",
+            nameEn: "David Alpay",
+            character: "傑德·赫雷拉",
+            characterEn: "Jade Herrera",
+            roleTag: "軟體工程師",
+            bio: "與馬修斯一家同日受困的科技新貴。最初傲慢乖張、誤以為身處實境逃脫遊戲，認清殘酷現實後以近乎偏執的執念解析小鎮神秘符號。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/David_Alpay_on_The_Movie_Blog.jpg?width=600",
+            credit: "The Movie Blog / CC BY 3.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:David_Alpay_on_The_Movie_Blog.jpg",
+          },
+          {
+            id: "donna",
+            nameZh: "伊麗莎白·桑德斯",
+            nameEn: "Elizabeth Saunders",
+            character: "唐娜·雷恩斯",
+            characterEn: "Donna Raines",
+            roleTag: "聚居之屋領袖",
+            bio: "山丘大宅「聚居之屋（Colony House）」的精神領袖。作風強悍直率卻極富同理心，與博伊德分別帶領兩大社群，為居民構築避風港。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Elizabeth_Saunders_at_the_2024_Toronto_International_Film_Festival_5.jpg?width=600",
+            credit: "Wikimedia Commons / CC BY 2.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Elizabeth_Saunders_at_the_2024_Toronto_International_Film_Festival_5.jpg",
+          },
+          {
+            id: "victor",
+            nameZh: "史考特·麥考德",
+            nameEn: "Scott McCord",
+            character: "維克多·卡瓦諾",
+            characterEn: "Victor Kavanaugh",
+            roleTag: "資深居民",
+            bio: "自童年便受困於此、存活最久的神秘居民。長期創傷使他孤僻寡言且保有孩童心性，隨身蠟筆畫默默紀錄了數十年來的小鎮歷史。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Scott_McCord_%26_The_Bonafide_Truth.jpg?width=600",
+            credit: "Bill Gordon / CC BY 2.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Scott_McCord_%26_The_Bonafide_Truth.jpg",
+          },
+          {
+            id: "kenny",
+            nameZh: "里奇·何",
+            nameEn: "Ricky He",
+            character: "肯尼·劉",
+            characterEn: "Kenny Liu",
+            roleTag: "副警長",
+            bio: "博伊德最信賴的得力助手。性格溫厚有擔當，與年邁父母一同受困鎮中，即使歷經重創仍默默承擔起維繫社區運作的責任。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Ricky_He_on_The_Movie_Blog.jpg?width=600",
+            credit: "The Movie Blog / CC BY 3.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Ricky_He_on_The_Movie_Blog.jpg",
+          },
+          {
+            id: "kristi",
+            nameZh: "克蘿伊·凡·蘭德肖特",
+            nameEn: "Chloe Van Landschoot",
+            character: "克莉絲蒂·米勒",
+            characterEn: "Kristi Miller",
+            roleTag: "小鎮醫師",
+            bio: "小鎮唯一的醫療人員。原為醫學系三年級學生，在與未婚妻分離後受困於此，獨自撐起診所救治傷患，是維繫居民安定的重要支柱。",
+            imageUrl:
+              "https://commons.wikimedia.org/wiki/Special:FilePath/Chloe-with-SOSV1-BITS-Award_(CROPPED).png?width=600",
+            credit: "Wikimedia Commons / CC BY-SA 4.0",
+            licenseUrl:
+              "https://commons.wikimedia.org/wiki/File:Chloe-with-SOSV1-BITS-Award_(CROPPED).png",
+          },
+        ],
+
+        // 07 劇照藝廊（橫跨第 1～5 季，精選 9 張官方授權 16:9 畫面，桌機呈 3×3 完整網格）
+        gallery: [
+          {
+            id: "scene-01",
+            indexLabel: "01",
+            category: "第一季",
+            tag: "第一季・正片片段",
+            title: "夜幕降臨：窗外的恐怖詭笑",
+            caption:
+              "太陽西下後，森林怪物會偽裝成親切的人類面孔敲打窗戶，低語誘使屋內居民打開防線。",
+            sourceLabel: "官方首播正片片段（IGN Movie Trailers）",
+            youtubeId: "5KvMLgeh3jA",
+            videoUrl: "https://www.youtube.com/watch?v=5KvMLgeh3jA",
+          },
+          {
+            id: "scene-02",
+            indexLabel: "02",
+            category: "第一季",
+            tag: "第一季・台灣官方預告",
+            title: "無法回頭的孤立小鎮",
+            caption:
+              "一旦在偏僻公路遇見橫倒巨樹並試圖繞道，所有道路最終都會循環回到這座遺世獨立的小鎮。",
+            sourceLabel: "台灣官方頻道（CATCHPLAY PLUS）",
+            youtubeId: "JP4HJe_jnxE",
+            videoUrl: "https://www.youtube.com/watch?v=JP4HJe_jnxE",
+          },
+          {
+            id: "scene-03",
+            indexLabel: "03",
+            category: "第二季",
+            tag: "第二季・正式預告",
+            title: "巴士闖入與新危機浮現",
+            caption:
+              "一輛載滿外來乘客的長途巴士突如其來駛入小鎮，迫使居民在夜幕降臨前化解混亂與猜忌。",
+            sourceLabel: "第二季官方預告（Rotten Tomatoes TV）",
+            youtubeId: "QYwb-Vk4FlA",
+            videoUrl: "https://www.youtube.com/watch?v=QYwb-Vk4FlA",
+          },
+          {
+            id: "scene-04",
+            indexLabel: "04",
+            category: "第二季",
+            tag: "第二季・官方幕後特輯",
+            title: "幕後製作：夜行怪物的誕生",
+            caption:
+              "官方幕後特輯揭露《夢魘絕鎮》團隊如何透過特效化妝與肢體設計，塑造令人不寒而慄的詭笑怪物。",
+            sourceLabel: "官方播映頻道（Paramount+ Canada）",
+            youtubeId: "xO3Yz2kEgIY",
+            videoUrl: "https://www.youtube.com/watch?v=xO3Yz2kEgIY",
+          },
+          {
+            id: "scene-05",
+            indexLabel: "05",
+            category: "第三季",
+            tag: "第三季・Comic-Con 預告",
+            title: "寒冬逼近與小鎮秩序瓦解",
+            caption:
+              "小鎮首度迎來氣候劇變與資源短缺，考驗博伊德與鎮民在絕境中維持人性與團結的底線。",
+            sourceLabel: "第三季官方預告（Rotten Tomatoes TV）",
+            youtubeId: "kyewNME3hm8",
+            videoUrl: "https://www.youtube.com/watch?v=kyewNME3hm8",
+          },
+          {
+            id: "scene-06",
+            indexLabel: "06",
+            category: "第三季",
+            tag: "第三季・最終回搶先看",
+            title: "關鍵對峙：博伊德、莎拉與唐娜",
+            caption:
+              "第三季季終前夕的緊繃瞬間，核心角色因不同抉擇陷入信任拉鋸，將劇情張力推向高峰。",
+            sourceLabel: "第三季獨家片段（Rotten Tomatoes TV）",
+            youtubeId: "WRzzqCw8JmM",
+            videoUrl: "https://www.youtube.com/watch?v=WRzzqCw8JmM",
+          },
+          {
+            id: "scene-07",
+            indexLabel: "07",
+            category: "第四季",
+            tag: "第四季・正式預告",
+            title: "黃衣人謎團與第四季威脅",
+            caption:
+              "隨著居民越來越接近小鎮核心真相，未知的古老勢力與黃衣人的威脅正悄然揭開序幕。",
+            sourceLabel: "第四季官方預告（Rotten Tomatoes TV）",
+            youtubeId: "GV-amY8PMu0",
+            videoUrl: "https://www.youtube.com/watch?v=GV-amY8PMu0",
+          },
+          {
+            id: "scene-08",
+            indexLabel: "08",
+            category: "第四季",
+            tag: "第四季・台灣宣傳",
+            title: "第四季繁體中文宣傳主視覺",
+            caption:
+              "台灣 CATCHPLAY+ 獨家同步跟播第四季宣傳視覺，無盡夢魘與人性考驗全面升級。",
+            sourceLabel: "台灣官方頻道（CATCHPLAY PLUS）",
+            youtubeId: "uwUvPHk15Xs",
+            videoUrl: "https://www.youtube.com/watch?v=uwUvPHk15Xs",
+          },
+          {
+            id: "scene-09",
+            indexLabel: "09",
+            category: "第五季",
+            tag: "第五季最終章・官方殺青",
+            title: "最終季全劇殺青紀念畫面",
+            caption:
+              "MGM+ 於 2026 年 12 月 11 日正式宣告第五季最終章拍攝完成，主角群舉起場記板致謝全球影迷（2027 年首播）。",
+            sourceLabel: "官方殺青影片（Rotten Tomatoes TV / MGM+）",
+            youtubeId: "mYFVdeqYuTg",
+            videoUrl: "https://www.youtube.com/watch?v=mYFVdeqYuTg",
+          },
+        ],
+
+        // 08 頁尾三欄資料來源與授權聲明
+        citations: [
+          {
+            category: "影集資料與播映資訊來源",
+            items: [
+              {
+                name: "Amazon MGM Studios Press（MGM+ 官方新聞庫）",
+                detail: "第 1～5 季播映日程、最終季殺青公告、主創與演員名單查核",
+                url: "https://press.amazonmgmstudios.com/us/en/mgm-plus-series/from/4",
+              },
+              {
+                name: "CATCHPLAY+ 台灣官方專題",
+                detail: "台灣正式譯名《夢魘絕鎮》、繁體中文文案與同步跟播資訊",
+                url: "https://www.catchplay.com/tw/ed-says/article-5051-xpyyfxay",
+              },
+              {
+                name: "Rotten Tomatoes（爛番茄資料庫）",
+                detail: "第 1 至第 4 季影評新鮮度紀錄（93%～100%）",
+                url: "https://www.rottentomatoes.com/tv/from",
+              },
+            ],
+          },
+          {
+            category: "全五季官方預告片與視覺縮圖來源",
+            items: [
+              {
+                name: "Rotten Tomatoes TV / IGN 官方 YouTube 頻道",
+                detail:
+                  "第 1～4 季官方預告、獨家片段與第 5 季全劇殺青影片嵌入與縮圖（© MGM+ Studios）",
+                url: "https://www.youtube.com/watch?v=pDHqAj4eJcM",
+              },
+              {
+                name: "CATCHPLAY PLUS / Paramount+ Canada 官方頻道",
+                detail:
+                  "台灣官方第一季與第四季預告縮圖，以及第二季官方幕後製作特輯",
+                url: "https://www.youtube.com/watch?v=uwUvPHk15Xs",
+              },
+            ],
+          },
+          {
+            category: "演員肖像授權（Wikimedia Commons）",
+            items: [
+              {
+                name: "Harold Perrineau / Catalina Sandino Moreno / Eion Bailey / David Alpay",
+                detail:
+                  "依各檔案頁面標示採用 CC BY-SA 2.0 / CC BY 3.0 創用 CC 授權使用",
+                url: "https://commons.wikimedia.org/wiki/Category:From_(TV_series)",
+              },
+              {
+                name: "Elizabeth Saunders / Scott McCord / Ricky He / Chloe Van Landschoot",
+                detail:
+                  "依各檔案頁面標示採用 CC BY 2.0 / CC BY 3.0 / CC BY-SA 4.0 創用 CC 授權使用",
+                url: "https://commons.wikimedia.org/",
+              },
+            ],
+          },
+        ],
+      };
+
+      // 全頁面區塊 ID（供 Scroll Spy 偵測使用）
+      const ALL_SECTION_IDS = [
+        "hero",
+        "synopsis",
+        "trailer",
+        "info",
+        "cast",
+        "gallery",
+        "footer",
+      ];
+
+      // ----------------------------------------------------------------------------
+      // 輔助函式與自訂 Hook：平滑錨點捲動、Scroll Spy、YouTube 縮圖備援與共用區塊標題
+      // ----------------------------------------------------------------------------
+      function scrollToAnchor(targetId) {
+        try {
+          const element = document.getElementById(targetId);
+          if (!element) return;
+
+          const prefersReducedMotion =
+            typeof window !== "undefined" &&
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+          element.scrollIntoView({
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+            block: "start",
+          });
+        } catch (err) {
+          window.location.hash = `#${targetId}`;
+        }
+      }
+
+      function useActiveSection(sectionIds) {
+        const [activeId, setActiveId] = useState(sectionIds[0] || "hero");
+
+        useEffect(() => {
+          const handleScroll = () => {
+            const scrollPosition = window.scrollY + 140;
+            let current = sectionIds[0] || "hero";
+
+            for (let i = 0; i < sectionIds.length; i += 1) {
+              const el = document.getElementById(sectionIds[i]);
+              if (el && el.offsetTop <= scrollPosition) {
+                current = sectionIds[i];
+              }
+            }
+            setActiveId(current);
+          };
+
+          handleScroll();
+          window.addEventListener("scroll", handleScroll, { passive: true });
+          return () => window.removeEventListener("scroll", handleScroll);
+        }, [sectionIds]);
+
+        return activeId;
+      }
+
+      function SafeYoutubeImage({
+        videoId,
+        alt,
+        className = "",
+        loading = "lazy",
+        preferHd = false,
+      }) {
+        const [stage, setStage] = useState(0);
+
+        useEffect(() => {
+          setStage(0);
+        }, [videoId]);
+
+        if (stage >= 3) {
+          return (
+            <div
+              className={`flex h-full w-full flex-col items-center justify-center bg-[#13171A] p-4 text-center text-[#7D8790] ${className}`}
+            >
+              <Icon name="tv" className="h-8 w-8 opacity-60" />
+              <span className="mt-2 text-xs">{alt}</span>
+            </div>
+          );
+        }
+
+        const qualityPath =
+          stage === 0
+            ? "maxresdefault.jpg"
+            : stage === 1
+            ? "sddefault.jpg"
+            : "hqdefault.jpg";
+
+        const src = `https://img.youtube.com/vi/${videoId}/${qualityPath}`;
+
+        const handleLoad = (e) => {
+          const img = e.currentTarget;
+          if (img.naturalWidth > 0 && img.naturalWidth <= 120) {
+            setStage((prev) => prev + 1);
+            return;
+          }
+          if (
+            preferHd &&
+            stage === 0 &&
+            img.naturalWidth > 0 &&
+            img.naturalWidth < 640
+          ) {
+            setStage(1);
+          }
+        };
+
+        return (
+          <img
+            src={src}
+            alt={alt}
+            loading={loading}
+            decoding="async"
+            onLoad={handleLoad}
+            onError={() => setStage((prev) => prev + 1)}
+            className={className}
+          />
+        );
+      }
+
+      function SectionHeader({ number, eyebrow, title, description }) {
+        return (
+          <div className="max-w-3xl">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.25em] text-amber-500 uppercase">
+              <span className="font-mono text-amber-400/90">{number}</span>
+              <span className="text-[#3A444D]">/</span>
+              <span>{eyebrow}</span>
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#F4F4F5] sm:text-3xl">
+              {title}
+            </h2>
+            {description && (
+              <p className="mt-2.5 text-sm leading-relaxed text-[#9CA6B0] sm:text-base">
+                {description}
+              </p>
+            )}
+          </div>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 無障礙動態偏好 Hook 與 Magic UI 核心動畫樣式注入
+      // ----------------------------------------------------------------------------
+      function usePrefersReducedMotion() {
+        const [prefersReduced, setPrefersReduced] = useState(false);
+
+        useEffect(() => {
+          if (typeof window === "undefined" || !window.matchMedia) return undefined;
+          const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+          setPrefersReduced(mediaQuery.matches);
+
+          const handleChange = (event) => {
+            setPrefersReduced(event.matches);
+          };
+
+          if (mediaQuery.addEventListener) {
+            mediaQuery.addEventListener("change", handleChange);
+            return () => mediaQuery.removeEventListener("change", handleChange);
+          }
+          mediaQuery.addListener(handleChange);
+          return () => mediaQuery.removeListener(handleChange);
+        }, []);
+
+        return prefersReduced;
+      }
+
+      function MagicUIStyles() {
+        return (
+          <style>{`
+            html {
+              scroll-padding-top: 4.5rem;
+            }
+
+            button,
+            a {
+              touch-action: manipulation;
+            }
+
+            .no-scrollbar {
+              -ms-overflow-style: none;
+              scrollbar-width: none;
+            }
+
+            .no-scrollbar::-webkit-scrollbar {
+              display: none;
+            }
+
+            @keyframes magic-text-blur-in {
+              0% {
+                opacity: 0;
+                filter: blur(8px);
+                transform: translateY(10px);
+              }
+              100% {
+                opacity: 1;
+                filter: blur(0px);
+                transform: translateY(0px);
+              }
+            }
+
+            @keyframes magic-shimmer-sweep {
+              0% {
+                transform: translateX(-140%) skewX(-22deg);
+              }
+              45%, 100% {
+                transform: translateX(240%) skewX(-22deg);
+              }
+            }
+
+            .magic-text-unit {
+              display: inline-block;
+              opacity: 0;
+              animation: magic-text-blur-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+              will-change: opacity, transform, filter;
+            }
+
+            .magic-shimmer-beam {
+              animation: magic-shimmer-sweep 3.8s ease-in-out infinite;
+              will-change: transform;
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+              .magic-text-unit {
+                opacity: 1 !important;
+                filter: none !important;
+                transform: none !important;
+                animation: none !important;
+              }
+              .magic-shimmer-beam {
+                animation: none !important;
+                display: none !important;
+              }
+            }
+          `}</style>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // Magic UI 動態元件實作
+      // ----------------------------------------------------------------------------
+      function TextAnimate({
+        text,
+        by = "char",
+        delay = 0,
+        step = 65,
+        className = "",
+      }) {
+        const prefersReduced = usePrefersReducedMotion();
+        const safeText = typeof text === "string" ? text : "";
+
+        if (prefersReduced) {
+          return <span className={className}>{safeText}</span>;
+        }
+
+        const units =
+          by === "phrase"
+            ? safeText.match(/[^；，、。]+[；，、。]?/g) || [safeText]
+            : Array.from(safeText);
+
+        return (
+          <span className={className} aria-label={safeText}>
+            {units.map((unit, idx) => (
+              <span
+                key={`${unit}-${idx}`}
+                aria-hidden="true"
+                className="magic-text-unit"
+                style={{ animationDelay: `${delay + idx * step}ms` }}
+              >
+                {unit === " " ? "\u00A0" : unit}
+              </span>
+            ))}
+          </span>
+        );
+      }
+
+      function ShimmerButton({ children, onClick, ariaLabel, className = "" }) {
+        return (
+          <button
+            type="button"
+            onClick={onClick}
+            aria-label={ariaLabel}
+            className={`group relative inline-flex min-h-[48px] items-center justify-center gap-2 overflow-hidden rounded-lg border border-amber-400/70 bg-amber-600 px-6 py-3 text-sm font-bold text-[#0B0D0E] shadow-[0_0_24px_rgba(217,119,6,0.32)] transition-all hover:bg-amber-500 hover:shadow-[0_0_32px_rgba(245,158,11,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0D0E] ${className}`}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              <span className="magic-shimmer-beam absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-amber-100/55 to-transparent" />
+            </span>
+            <span className="relative z-10 inline-flex items-center gap-2">
+              {children}
+            </span>
+          </button>
+        );
+      }
+
+      function BentoGrid({ children, className = "" }) {
+        return (
+          <div
+            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${className}`}
+          >
+            {children}
+          </div>
+        );
+      }
+
+      function BentoCard({ children, className = "" }) {
+        const prefersReduced = usePrefersReducedMotion();
+        const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false });
+
+        const handleMouseMove = (e) => {
+          if (prefersReduced) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          setSpotlight({
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top,
+            active: true,
+          });
+        };
+
+        const handleMouseLeave = () => {
+          setSpotlight((prev) => ({ ...prev, active: false }));
+        };
+
+        return (
+          <article
+            onMouseMove={handleMouseMove}
+            onMouseLeave={handleMouseLeave}
+            className={`relative overflow-hidden rounded-xl border border-[#23292E] bg-[#13171A] p-6 transition-colors duration-300 hover:border-amber-500/45 ${className}`}
+          >
+            {!prefersReduced && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
+                style={{
+                  opacity: spotlight.active ? 1 : 0,
+                  background: `radial-gradient(280px circle at ${spotlight.x}px ${spotlight.y}px, rgba(217, 119, 6, 0.16), transparent 72%)`,
+                }}
+              />
+            )}
+            <div className="relative z-10 flex h-full flex-col justify-between">
+              {children}
+            </div>
+          </article>
+        );
+      }
+
+      function BlurFade({ children, delay = 0, className = "" }) {
+        const prefersReduced = usePrefersReducedMotion();
+        const containerRef = useRef(null);
+        const [isVisible, setIsVisible] = useState(false);
+
+        useEffect(() => {
+          if (prefersReduced || typeof IntersectionObserver === "undefined") {
+            setIsVisible(true);
+            return undefined;
+          }
+
+          const node = containerRef.current;
+          if (!node) return undefined;
+
+          const observer = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  setIsVisible(true);
+                  observer.disconnect();
+                }
+              });
+            },
+            { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+          );
+
+          observer.observe(node);
+          return () => observer.disconnect();
+        }, [prefersReduced]);
+
+        const animatedStyle = prefersReduced
+          ? undefined
+          : {
+              opacity: isVisible ? 1 : 0,
+              filter: isVisible ? "blur(0px)" : "blur(8px)",
+              transform: isVisible ? "translateY(0px)" : "translateY(14px)",
+              transition:
+                "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1), filter 560ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transitionDelay: `${delay}ms`,
+            };
+
+        return (
+          <div ref={containerRef} className={className} style={animatedStyle}>
+            {children}
+          </div>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 01 Header / 導覽列
+      // ----------------------------------------------------------------------------
+      function Navbar({ activeSection, onNavigate }) {
+        const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+        const [scrollProgress, setScrollProgress] = useState(0);
+
+        useEffect(() => {
+          const updateProgress = () => {
+            const docHeight =
+              document.documentElement.scrollHeight - window.innerHeight;
+            if (docHeight <= 0) {
+              setScrollProgress(0);
+              return;
+            }
+            const ratio = Math.min(
+              100,
+              Math.max(0, (window.scrollY / docHeight) * 100)
+            );
+            setScrollProgress(ratio);
+          };
+
+          updateProgress();
+          window.addEventListener("scroll", updateProgress, { passive: true });
+          window.addEventListener("resize", updateProgress, { passive: true });
+          return () => {
+            window.removeEventListener("scroll", updateProgress);
+            window.removeEventListener("resize", updateProgress);
+          };
+        }, []);
+
+        useEffect(() => {
+          if (!mobileMenuOpen) return undefined;
+
+          const handleKeyDown = (e) => {
+            if (e.key === "Escape") setMobileMenuOpen(false);
+          };
+          const handleResize = () => {
+            if (window.innerWidth >= 768) setMobileMenuOpen(false);
+          };
+
+          window.addEventListener("keydown", handleKeyDown);
+          window.addEventListener("resize", handleResize);
+          return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("resize", handleResize);
+          };
+        }, [mobileMenuOpen]);
+
+        const handleLinkClick = (targetId) => {
+          setMobileMenuOpen(false);
+          onNavigate(targetId);
+        };
+
+        return (
+          <header className="sticky top-0 z-40 border-b border-[#1E2429] bg-[#0B0D0E]/92 backdrop-blur-md">
+            <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+              <button
+                type="button"
+                onClick={() => handleLinkClick("hero")}
+                className="flex min-h-[44px] items-center gap-2.5 text-left transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-500/40 bg-amber-600/15 text-amber-400">
+                  <Icon name="compass" className="h-4 w-4" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-[10px] font-semibold tracking-[0.25em] text-[#7D8790] uppercase">
+                    {SERIES_DATA.siteName}
+                  </span>
+                  <span className="flex items-baseline gap-2">
+                    <span className="text-sm font-bold tracking-wider text-[#F4F4F5] sm:text-base">
+                      {SERIES_DATA.titleZh}
+                    </span>
+                    <span className="text-xs font-semibold tracking-[0.25em] text-amber-500">
+                      {SERIES_DATA.titleEn}
+                    </span>
+                  </span>
+                </span>
+              </button>
+
+              <nav
+                aria-label="主要導覽"
+                className="hidden items-center gap-1 md:flex"
+              >
+                {SERIES_DATA.navItems.map((item) => {
+                  const isActive = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleLinkClick(item.id)}
+                      className={`relative min-h-[44px] rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                        isActive
+                          ? "text-amber-400"
+                          : "text-[#9CA6B0] hover:text-[#F4F4F5]"
+                      }`}
+                    >
+                      {item.label}
+                      {isActive && (
+                        <span className="absolute right-3 bottom-1 left-3 h-0.5 rounded-full bg-amber-500" />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? "關閉導覽選單" : "開啟導覽選單"}
+                aria-expanded={mobileMenuOpen}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#23292E] bg-[#13171A] text-[#F4F4F5] transition-colors hover:border-amber-500/50 hover:text-amber-400 md:hidden"
+              >
+                <Icon name={mobileMenuOpen ? "x" : "menu"} className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div aria-hidden="true" className="h-[2px] w-full bg-transparent">
+              <div
+                className="h-full bg-gradient-to-r from-amber-600/80 via-amber-500 to-amber-400 transition-[width] duration-150 ease-out"
+                style={{ width: `${scrollProgress}%` }}
+              />
+            </div>
+
+            {mobileMenuOpen && (
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/60 backdrop-blur-[2px] md:hidden"
+                />
+                <nav
+                  aria-label="行動版導覽"
+                  className="relative z-40 border-t border-[#1E2429] bg-[#0E1113] px-4 py-3 shadow-2xl md:hidden"
+                >
+                  <ul className="flex flex-col gap-1.5">
+                    {SERIES_DATA.navItems.map((item) => {
+                      const isActive = activeSection === item.id;
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => handleLinkClick(item.id)}
+                            className={`flex min-h-[48px] w-full items-center justify-between rounded-lg px-4 py-2.5 text-left text-base font-medium transition-colors ${
+                              isActive
+                                ? "border border-amber-500/40 bg-amber-600/15 text-amber-400"
+                                : "text-[#D4D4D8] hover:bg-[#13171A] hover:text-white"
+                            }`}
+                          >
+                            <span>{item.label}</span>
+                            {isActive && (
+                              <span className="h-2 w-2 rounded-full bg-amber-500" />
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+              </>
+            )}
+          </header>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 02 Hero / 主視覺
+      // ----------------------------------------------------------------------------
+      function HeroSection({ onNavigate }) {
+        const [coverIndex, setCoverIndex] = useState(0);
+        const activeCover =
+          SERIES_DATA.heroCovers[coverIndex] || SERIES_DATA.heroCovers[0];
+
+        return (
+          <section
+            id="hero"
+            className="relative flex min-h-[76vh] scroll-mt-16 items-center overflow-hidden border-b border-[#1E2429] bg-[#0B0D0E] sm:min-h-[84vh]"
+          >
+            <div className="pointer-events-none absolute inset-0 z-0">
+              <SafeYoutubeImage
+                videoId={activeCover.videoId}
+                alt={`${SERIES_DATA.titleZh} (${SERIES_DATA.titleEn}) ${activeCover.label}`}
+                loading="eager"
+                preferHd
+                className="h-full w-full object-cover object-center opacity-85 brightness-[0.95] contrast-[1.06] transition-opacity duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0B0D0E]/95 via-[#0B0D0E]/70 to-[#0B0D0E]/35 md:from-[#0B0D0E]/92 md:via-[#0B0D0E]/50 md:to-[#0B0D0E]/10" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D0E] via-transparent to-[#0B0D0E]/40" />
+            </div>
+
+            <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+              <div className="max-w-2xl">
+                <div className="mb-5 flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg border border-amber-500/45 bg-[#0B0D0E]/80 px-3 py-1.5 text-xs font-semibold tracking-wider text-amber-400 backdrop-blur-sm">
+                    {SERIES_DATA.heroBadge}
+                  </span>
+                  {SERIES_DATA.genres.map((genre) => (
+                    <span
+                      key={genre}
+                      className="rounded-lg border border-[#2C333A]/90 bg-[#0B0D0E]/75 px-2.5 py-1 text-xs text-[#D4D4D8] backdrop-blur-sm"
+                    >
+                      {genre}
+                    </span>
+                  ))}
+                </div>
+
+                <p className="text-sm font-semibold tracking-[0.4em] text-amber-400 uppercase drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-base">
+                  <TextAnimate text={SERIES_DATA.titleEn} delay={60} step={75} />
+                </p>
+                <h1 className="mt-1.5 text-4xl font-extrabold tracking-tight text-[#F4F4F5] drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-6xl lg:text-7xl">
+                  <TextAnimate text={SERIES_DATA.titleZh} delay={220} step={90} />
+                </h1>
+
+                <p className="mt-5 max-w-xl text-base leading-relaxed font-medium text-[#F4F4F5] drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] sm:mt-6 sm:text-xl">
+                  <TextAnimate
+                    text={SERIES_DATA.taglineZh}
+                    by="phrase"
+                    delay={520}
+                    step={140}
+                  />
+                </p>
+                <p className="mt-2 max-w-lg text-sm italic text-[#D4D4D8] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                  “{SERIES_DATA.taglineEn}”
+                </p>
+
+                <div className="mt-8 flex flex-col items-stretch gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+                  <ShimmerButton
+                    onClick={() => onNavigate("trailer")}
+                    ariaLabel="捲動至官方預告片區塊"
+                    className="w-full sm:w-auto"
+                  >
+                    <Icon name="play" className="h-4 w-4" filled />
+                    觀看官方預告
+                  </ShimmerButton>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("synopsis")}
+                    className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg border border-[#363F47] bg-[#0B0D0E]/80 px-6 py-3 text-sm font-semibold text-[#F4F4F5] backdrop-blur-sm transition-colors hover:border-amber-500/60 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 sm:w-auto"
+                  >
+                    <Icon name="bookOpen" className="h-4 w-4 text-amber-500" />
+                    認識故事背景
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-5 sm:mt-12 lg:flex-row lg:items-center">
+                <p className="text-xs leading-relaxed text-[#D4D4D8]/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                  目前主視覺：{activeCover.credit}
+                </p>
+                <div
+                  role="group"
+                  aria-label="切換封面主視覺"
+                  className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                >
+                  {SERIES_DATA.heroCovers.map((cover, idx) => {
+                    const isSelected = idx === coverIndex;
+                    return (
+                      <button
+                        key={cover.id}
+                        type="button"
+                        onClick={() => setCoverIndex(idx)}
+                        className={`min-h-[44px] shrink-0 rounded-lg border px-3.5 py-2 text-xs font-medium backdrop-blur-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                          isSelected
+                            ? "border-amber-500/70 bg-amber-600/25 text-amber-300"
+                            : "border-white/15 bg-[#0B0D0E]/70 text-[#D4D4D8] hover:border-white/35 hover:text-white"
+                        }`}
+                      >
+                        {cover.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 03 Synopsis / 劇情介紹
+      // ----------------------------------------------------------------------------
+      function SynopsisSection() {
+        return (
+          <section
+            id="synopsis"
+            className="scroll-mt-16 border-b border-[#1E2429] bg-[#0E1113] py-20 sm:py-24"
+          >
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <SectionHeader
+                number="03"
+                eyebrow="SYNOPSIS"
+                title="故事背景與作品特色"
+              />
+
+              <div className="mt-6 max-w-3xl rounded-xl border border-[#23292E] bg-[#13171A] p-6 sm:p-8">
+                <p className="text-base leading-8 text-[#E4E7EA] sm:text-lg">
+                  {SERIES_DATA.synopsis}
+                </p>
+              </div>
+
+              <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+                {SERIES_DATA.highlights.map((item) => (
+                  <article
+                    key={item.id}
+                    className="flex h-full flex-col justify-between rounded-xl border border-[#23292E] bg-[#13171A] p-6 transition-colors hover:border-amber-500/45"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-block rounded-lg border border-amber-500/35 bg-amber-600/15 px-2.5 py-1 text-xs font-semibold text-amber-400">
+                          {item.badge}
+                        </span>
+                        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#23292E] bg-[#0B0D0E] text-amber-500">
+                          <Icon name={item.icon} className="h-4 w-4" />
+                        </span>
+                      </div>
+                      <h3 className="mt-4 text-lg font-bold text-[#F4F4F5]">
+                        {item.title}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#B8C0C7]">
+                        {item.description}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 04 Trailer / 官方預告片
+      // ----------------------------------------------------------------------------
+      function TrailerSection() {
+        const [selectedId, setSelectedId] = useState(SERIES_DATA.trailers[0].id);
+        const [isPlaying, setIsPlaying] = useState(false);
+        const [useNoCookie, setUseNoCookie] = useState(false);
+        const [isSandboxOrigin, setIsSandboxOrigin] = useState(false);
+
+        useEffect(() => {
+          try {
+            const protocol = window.location.protocol;
+            const origin = window.location.origin;
+            if (
+              (protocol !== "http:" && protocol !== "https:") ||
+              origin === "null" ||
+              window.location.href.includes("about:srcdoc")
+            ) {
+              setIsSandboxOrigin(true);
+            }
+          } catch {
+            setIsSandboxOrigin(true);
+          }
+        }, []);
+
+        const currentTrailer =
+          SERIES_DATA.trailers.find((t) => t.id === selectedId) ||
+          SERIES_DATA.trailers[0];
+
+        const embedDomain = useNoCookie
+          ? "https://www.youtube-nocookie.com"
+          : "https://www.youtube.com";
+
+        const embedSrc = `${embedDomain}/embed/${currentTrailer.youtubeId}?autoplay=1&rel=0&modestbranding=1`;
+
+        const handleSelectTrailer = (id) => {
+          setSelectedId(id);
+          setIsPlaying(false);
+        };
+
+        return (
+          <section
+            id="trailer"
+            className="scroll-mt-16 border-b border-[#1E2429] bg-[#0B0D0E] py-20 sm:py-24"
+          >
+            <div className="mx-auto max-w-5xl px-4 sm:px-6">
+              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                <SectionHeader
+                  number="04"
+                  eyebrow="OFFICIAL TRAILER"
+                  title="全五季官方預告與影音"
+                  description="完整收錄第 1 至第 4 季官方授權預告片，以及第 5 季最終章官方殺青紀念影片。"
+                />
+
+                <div
+                  role="tablist"
+                  aria-label="選擇各季官方預告片"
+                  className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                >
+                  {SERIES_DATA.trailers.map((trailer) => {
+                    const isSelected = trailer.id === currentTrailer.id;
+                    return (
+                      <button
+                        key={trailer.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => handleSelectTrailer(trailer.id)}
+                        className={`min-h-[44px] shrink-0 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 sm:text-sm ${
+                          isSelected
+                            ? "border-amber-500/60 bg-amber-600/20 text-amber-400"
+                            : "border-[#23292E] bg-[#13171A] text-[#9CA6B0] hover:border-[#363F47] hover:text-[#F4F4F5]"
+                        }`}
+                      >
+                        {trailer.tabLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-8 overflow-hidden rounded-xl border border-[#23292E] bg-[#13171A] shadow-2xl">
+                <div className="relative aspect-video w-full bg-black">
+                  {isPlaying ? (
+                    <iframe
+                      key={`${currentTrailer.youtubeId}-${
+                        useNoCookie ? "nc" : "std"
+                      }`}
+                      className="h-full w-full"
+                      src={embedSrc}
+                      title={currentTrailer.title}
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsPlaying(true)}
+                      aria-label={`播放 ${currentTrailer.title}`}
+                      className="group relative block h-full w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    >
+                      <SafeYoutubeImage
+                        videoId={currentTrailer.youtubeId}
+                        alt={currentTrailer.title}
+                        className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-95"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D0E]/90 via-[#0B0D0E]/25 to-transparent" />
+
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="flex h-16 w-16 items-center justify-center rounded-full border border-amber-300/60 bg-amber-600/95 text-[#0B0D0E] shadow-[0_0_28px_rgba(217,119,6,0.45)] transition-transform duration-300 group-hover:scale-110 sm:h-20 sm:w-20">
+                          <Icon
+                            name="play"
+                            className="ml-1 h-7 w-7 sm:h-8 sm:w-8"
+                            filled
+                          />
+                        </span>
+                      </div>
+
+                      <div className="absolute right-4 bottom-4 left-4 sm:right-6 sm:bottom-6 sm:left-6">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md border border-amber-500/50 bg-[#0B0D0E]/85 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-400 backdrop-blur-sm">
+                            {currentTrailer.seasonTag}
+                          </span>
+                          <span className="text-xs font-semibold text-[#E4E7EA]">
+                            {currentTrailer.channel}・片長{" "}
+                            {currentTrailer.duration}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 text-base font-bold text-[#F4F4F5] sm:text-xl">
+                          {currentTrailer.title}
+                        </h3>
+                      </div>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-col justify-between gap-4 border-t border-[#1E2429] bg-[#13171A] p-4 sm:flex-row sm:items-center sm:p-5">
+                  <p className="text-sm leading-relaxed text-[#B8C0C7]">
+                    {currentTrailer.description}
+                  </p>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {isPlaying && (
+                      <button
+                        type="button"
+                        onClick={() => setUseNoCookie((prev) => !prev)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#2C333A] bg-[#0B0D0E] px-3.5 py-2 text-xs font-medium text-[#D4D4D8] transition-colors hover:border-amber-500/50 hover:text-amber-400"
+                      >
+                        <Icon name="refresh" className="h-3.5 w-3.5" />
+                        {useNoCookie ? "改用標準嵌入" : "改用無 Cookie 嵌入"}
+                      </button>
+                    )}
+
+                    <a
+                      href={currentTrailer.watchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-amber-500/50 bg-amber-600/15 px-4 py-2 text-xs font-semibold text-amber-400 transition-colors hover:bg-amber-600/25 hover:text-amber-300"
+                    >
+                      前往 YouTube 觀看
+                      <Icon name="externalLink" className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {isPlaying && isSandboxOrigin && (
+                  <div className="flex items-start gap-2.5 border-t border-amber-500/25 bg-amber-950/25 px-4 py-3 text-xs text-amber-200/90 sm:px-5">
+                    <Icon
+                      name="alert"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+                    />
+                    <p className="leading-relaxed">
+                      目前位於隔離預覽環境，若 YouTube 播放器因來源限制無法直接載入，請點擊「改用無 Cookie 嵌入」或直接點擊「前往 YouTube 觀看」；部署至正式 HTTPS 網址後即可正常直接內嵌播放。
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 05 Series Info / 影集基本資訊
+      // ----------------------------------------------------------------------------
+      function SeriesInfoSection() {
+        return (
+          <section
+            id="info"
+            className="scroll-mt-16 border-b border-[#1E2429] bg-[#0E1113] py-20 sm:py-24"
+          >
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <SectionHeader
+                number="05"
+                eyebrow="SERIES INFORMATION"
+                title="影集基本資訊與五季播映總覽"
+                description="整合首播日期、第 1～4 季共 40 集播映紀錄、第 5 季最終章殺青進度與正版串流平台。"
+              />
+
+              <BentoGrid className="mt-10">
+                {SERIES_DATA.seriesInfo.map((info) => {
+                  const spanClass =
+                    info.span === "wide"
+                      ? "sm:col-span-2"
+                      : info.id === "premiere"
+                      ? "sm:col-span-2 lg:col-span-1"
+                      : "";
+
+                  return (
+                    <BentoCard key={info.id} className={spanClass}>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-xs font-semibold tracking-wider text-[#9CA6B0]">
+                          {info.label}
+                        </p>
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#23292E] bg-[#0B0D0E] text-amber-500">
+                          <Icon name={info.icon} className="h-4 w-4" />
+                        </span>
+                      </div>
+
+                      <div className="mt-3">
+                        <p className="text-lg font-bold text-[#F4F4F5] sm:text-xl">
+                          {info.value}
+                        </p>
+                        {info.subtext && (
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#9CA6B0]">
+                            {info.subtext}
+                          </p>
+                        )}
+                      </div>
+                    </BentoCard>
+                  );
+                })}
+              </BentoGrid>
+
+              <div className="mt-10">
+                <div className="mb-4 flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold tracking-wider text-[#F4F4F5]">
+                    全五季播映進度（Season 1 – Season 5）
+                  </h3>
+                  <span className="text-xs text-[#7D8790]">無劇透概要</span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                  {SERIES_DATA.seasonsTimeline.map((seasonItem) => {
+                    const isFinal = seasonItem.season === "Season 5";
+                    return (
+                      <article
+                        key={seasonItem.season}
+                        className={`flex h-full flex-col justify-between rounded-xl border p-4 transition-colors ${
+                          isFinal
+                            ? "border-amber-500/45 bg-amber-950/15"
+                            : "border-[#23292E] bg-[#13171A] hover:border-[#363F47]"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] font-semibold text-amber-400">
+                              {seasonItem.season}
+                            </span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                                isFinal
+                                  ? "border border-amber-500/40 bg-amber-600/20 text-amber-300"
+                                  : "bg-[#0B0D0E] text-[#9CA6B0]"
+                              }`}
+                            >
+                              {seasonItem.status}
+                            </span>
+                          </div>
+                          <h4 className="mt-2 text-base font-bold text-[#F4F4F5]">
+                            {seasonItem.title}
+                          </h4>
+                          <p className="mt-1 text-xs text-[#9CA6B0]">
+                            {seasonItem.year}
+                          </p>
+                          <p className="mt-2.5 text-xs leading-relaxed text-[#B8C0C7]">
+                            {seasonItem.summary}
+                          </p>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-[#1E2429] pt-2.5 text-[11px] text-[#7D8790]">
+                          <span>{seasonItem.episodes}</span>
+                          <span className="font-medium text-amber-400/90">
+                            {seasonItem.rating}
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 06 Cast / 演員陣容
+      // ----------------------------------------------------------------------------
+      function CastCard({ member }) {
+        const [imgError, setImgError] = useState(false);
+
+        return (
+          <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#23292E] bg-[#13171A] transition-colors duration-300 hover:border-amber-500/45">
+            <div className="relative aspect-[3/4] w-full overflow-hidden border-b border-[#1E2429] bg-[#161B1F]">
+              {!imgError ? (
+                <img
+                  src={member.imageUrl}
+                  alt={`${member.nameZh} (${member.nameEn})`}
+                  loading="lazy"
+                  decoding="async"
+                  onError={() => setImgError(true)}
+                  className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#161B1F] p-4 text-center text-[#7D8790]">
+                  <Icon name="user" className="h-10 w-10 opacity-60" />
+                  <span className="text-xs font-medium">{member.nameEn}</span>
+                </div>
+              )}
+              <span className="absolute top-3 left-3 rounded-md border border-[#2C333A] bg-[#0B0D0E]/85 px-2.5 py-1 text-[11px] font-semibold text-amber-400 backdrop-blur-sm">
+                {member.roleTag}
+              </span>
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col justify-between p-5">
+              <div className="min-w-0">
+                <h3 className="break-words text-base font-bold text-[#F4F4F5]">
+                  {member.nameZh}
+                </h3>
+                <p className="break-words text-xs text-[#9CA6B0]">
+                  {member.nameEn}
+                </p>
+                <p className="mt-2 break-words text-xs font-semibold text-amber-400">
+                  飾 {member.character}
+                  <span className="ml-1 font-normal text-[#7D8790]">
+                    ({member.characterEn})
+                  </span>
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#B8C0C7]">
+                  {member.bio}
+                </p>
+              </div>
+
+              <a
+                href={member.licenseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex min-h-[40px] items-center gap-1 border-t border-[#1E2429] pt-2.5 text-xs text-[#7D8790] transition-colors hover:text-amber-400"
+              >
+                <span className="truncate">影像授權：{member.credit}</span>
+                <Icon name="externalLink" className="h-3.5 w-3.5 shrink-0" />
+              </a>
+            </div>
+          </article>
+        );
+      }
+
+      function CastSection() {
+        return (
+          <section
+            id="cast"
+            className="scroll-mt-16 border-b border-[#1E2429] bg-[#0B0D0E] py-20 sm:py-24"
+          >
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <SectionHeader
+                number="06"
+                eyebrow="MAIN CAST"
+                title="主要演員與角色介紹"
+                description="以下為核心角色無劇透簡介，肖像均取自 Wikimedia Commons 創用 CC 授權圖庫，懸停具備適度回饋且不干擾閱讀。"
+              />
+
+              <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {SERIES_DATA.cast.map((member) => (
+                  <CastCard key={member.id} member={member} />
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 07 Gallery / 劇照藝廊圖片網格
+      // ----------------------------------------------------------------------------
+      const GALLERY_FILTERS = [
+        "全部",
+        "第一季",
+        "第二季",
+        "第三季",
+        "第四季",
+        "第五季",
+      ];
+
+      function GallerySection() {
+        const [selectedCategory, setSelectedCategory] = useState("全部");
+        const [activeIndex, setActiveIndex] = useState(null);
+        const touchStartXRef = useRef(null);
+
+        const filteredItems =
+          selectedCategory === "全部"
+            ? SERIES_DATA.gallery
+            : SERIES_DATA.gallery.filter(
+                (item) => item.category === selectedCategory
+              );
+
+        const handleCategoryChange = (category) => {
+          setSelectedCategory(category);
+          setActiveIndex(null);
+        };
+
+        const handlePrev = useCallback(() => {
+          setActiveIndex((prev) =>
+            prev === null
+              ? null
+              : (prev - 1 + filteredItems.length) % filteredItems.length
+          );
+        }, [filteredItems.length]);
+
+        const handleNext = useCallback(() => {
+          setActiveIndex((prev) =>
+            prev === null ? null : (prev + 1) % filteredItems.length
+          );
+        }, [filteredItems.length]);
+
+        useEffect(() => {
+          if (activeIndex === null) return undefined;
+
+          const previousOverflow = document.body.style.overflow;
+          document.body.style.overflow = "hidden";
+
+          const handleKeyDown = (e) => {
+            if (e.key === "Escape") setActiveIndex(null);
+            if (e.key === "ArrowRight") handleNext();
+            if (e.key === "ArrowLeft") handlePrev();
+          };
+
+          window.addEventListener("keydown", handleKeyDown);
+          return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener("keydown", handleKeyDown);
+          };
+        }, [activeIndex, handleNext, handlePrev]);
+
+        const handleTouchStart = (e) => {
+          if (e.touches && e.touches.length > 0) {
+            touchStartXRef.current = e.touches[0].clientX;
+          }
+        };
+
+        const handleTouchEnd = (e) => {
+          if (touchStartXRef.current === null || !e.changedTouches?.length) return;
+          const deltaX = e.changedTouches[0].clientX - touchStartXRef.current;
+          touchStartXRef.current = null;
+
+          if (Math.abs(deltaX) < 50) return;
+          if (deltaX > 0) {
+            handlePrev();
+          } else {
+            handleNext();
+          }
+        };
+
+        const activeItem =
+          activeIndex !== null && filteredItems[activeIndex]
+            ? filteredItems[activeIndex]
+            : null;
+
+        return (
+          <section
+            id="gallery"
+            className="scroll-mt-16 border-b border-[#1E2429] bg-[#0E1113] py-20 sm:py-24"
+          >
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                <SectionHeader
+                  number="07"
+                  eyebrow="VISUAL GALLERY"
+                  title="全五季劇照與官方視覺藝廊"
+                  description="收錄橫跨第 1 至第 5 季共 9 張官方預告、正片片段與最終季殺青紀念 16:9 畫面，支援季別篩選與放大燈箱。"
+                />
+
+                <div
+                  role="tablist"
+                  aria-label="劇照季別分類篩選"
+                  className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                >
+                  {GALLERY_FILTERS.map((category) => {
+                    const count =
+                      category === "全部"
+                        ? SERIES_DATA.gallery.length
+                        : SERIES_DATA.gallery.filter(
+                            (g) => g.category === category
+                          ).length;
+                    const isSelected = selectedCategory === category;
+
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSelected}
+                        onClick={() => handleCategoryChange(category)}
+                        className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 sm:text-sm ${
+                          isSelected
+                            ? "border-amber-500/60 bg-amber-600/20 text-amber-400"
+                            : "border-[#23292E] bg-[#13171A] text-[#9CA6B0] hover:border-[#363F47] hover:text-[#F4F4F5]"
+                        }`}
+                      >
+                        <span>{category}</span>
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] ${
+                            isSelected
+                              ? "bg-amber-500/20 text-amber-300"
+                              : "bg-[#0B0D0E] text-[#7D8790]"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredItems.map((item, idx) => (
+                  <BlurFade
+                    key={`${selectedCategory}-${item.id}`}
+                    delay={idx * 75}
+                    className="h-full"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      aria-label={`放大檢視劇照 ${item.indexLabel}：${item.title}`}
+                      className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-[#23292E] bg-[#13171A] text-left transition-colors hover:border-amber-500/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                    >
+                      <div className="relative aspect-video w-full overflow-hidden border-b border-[#1E2429] bg-[#161B1F]">
+                        <SafeYoutubeImage
+                          videoId={item.youtubeId}
+                          alt={item.title}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0D0E]/75 via-transparent to-transparent opacity-80 transition-opacity group-hover:opacity-60" />
+
+                        <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                          <span className="rounded-md border border-amber-500/40 bg-[#0B0D0E]/85 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-400 backdrop-blur-sm">
+                            {item.indexLabel}
+                          </span>
+                          <span className="rounded-md border border-[#2C333A] bg-[#0B0D0E]/85 px-2 py-0.5 text-[11px] font-medium text-[#E4E7EA] backdrop-blur-sm">
+                            {item.tag}
+                          </span>
+                        </div>
+
+                        <span className="absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-lg border border-[#2C333A] bg-[#0B0D0E]/85 text-[#F4F4F5] opacity-95 transition-all group-hover:border-amber-500/50 group-hover:text-amber-400 sm:opacity-0 sm:group-hover:opacity-100">
+                          <Icon name="maximize" className="h-4 w-4" />
+                        </span>
+                      </div>
+
+                      <div className="flex flex-1 flex-col justify-between p-5">
+                        <div>
+                          <h3 className="text-base font-bold text-[#F4F4F5] transition-colors group-hover:text-amber-400">
+                            {item.title}
+                          </h3>
+                          <p className="mt-2 text-sm leading-relaxed text-[#B8C0C7]">
+                            {item.caption}
+                          </p>
+                        </div>
+                        <p className="mt-4 border-t border-[#1E2429] pt-3 text-xs text-[#7D8790]">
+                          來源：{item.sourceLabel}
+                        </p>
+                      </div>
+                    </button>
+                  </BlurFade>
+                ))}
+              </div>
+
+              {selectedCategory === "第五季" && (
+                <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-950/15 p-4 text-xs leading-relaxed text-amber-200/90">
+                  <Icon
+                    name="info"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
+                  />
+                  <p>
+                    第五季（最終季）剛於 2026 年 12 月 11 日正式殺青並預定於 2027 年首播，MGM+ 目前僅公開官方殺青紀念影片；後續待官方釋出正式劇照與首支預告後可再行擴充。
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {activeItem && activeIndex !== null && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={`劇照放大檢視：${activeItem.title}`}
+                onClick={() => setActiveIndex(null)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/92 p-3 backdrop-blur-sm sm:p-5"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#2C333A] bg-[#0B0D0E] shadow-2xl"
+                >
+                  <div className="flex items-center justify-between border-b border-[#1E2429] bg-[#13171A] px-4 py-2.5 sm:px-5">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-mono font-semibold text-amber-400">
+                        {activeIndex + 1} / {filteredItems.length}
+                      </span>
+                      <span className="text-[#3A444D]">|</span>
+                      <span className="text-[#9CA6B0]">{activeItem.tag}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setActiveIndex(null)}
+                      aria-label="關閉劇照預覽"
+                      className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#2C333A] bg-[#0B0D0E] text-[#F4F4F5] transition-colors hover:border-amber-500/50 hover:text-amber-400"
+                    >
+                      <Icon name="x" className="h-5 w-5" />
+                    </button>
+                  </div>
+
+                  <div
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
+                    className="relative aspect-video w-full shrink-0 bg-black select-none"
+                  >
+                    <SafeYoutubeImage
+                      videoId={activeItem.youtubeId}
+                      alt={activeItem.title}
+                      loading="eager"
+                      className="h-full w-full object-contain"
+                    />
+
+                    {filteredItems.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handlePrev}
+                          aria-label="上一張劇照"
+                          className="absolute top-1/2 left-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-[#2C333A] bg-[#0B0D0E]/85 text-[#F4F4F5] transition-colors hover:border-amber-500/50 hover:text-amber-400"
+                        >
+                          <Icon name="chevronLeft" className="h-5 w-5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleNext}
+                          aria-label="下一張劇照"
+                          className="absolute top-1/2 right-3 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg border border-[#2C333A] bg-[#0B0D0E]/85 text-[#F4F4F5] transition-colors hover:border-amber-500/50 hover:text-amber-400"
+                        >
+                          <Icon name="chevronRight" className="h-5 w-5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="overflow-y-auto p-4 sm:p-5">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <h3 className="text-base font-bold text-[#F4F4F5]">
+                          {activeItem.title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-relaxed text-[#B8C0C7]">
+                          {activeItem.caption}
+                        </p>
+                        <p className="mt-1.5 text-xs text-[#7D8790]">
+                          來源：{activeItem.sourceLabel}（手機可左右滑動切換）
+                        </p>
+                      </div>
+
+                      <a
+                        href={activeItem.videoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#2C333A] bg-[#13171A] px-4 py-2 text-xs font-semibold text-amber-400 transition-colors hover:border-amber-500/50 hover:text-amber-300"
+                      >
+                        查看原始官方影片
+                        <Icon name="externalLink" className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+
+                    {filteredItems.length > 1 && (
+                      <div className="mt-4 flex items-center gap-2 overflow-x-auto border-t border-[#1E2429] pt-4 pb-1">
+                        {filteredItems.map((thumb, thumbIdx) => {
+                          const isCurrent = thumbIdx === activeIndex;
+                          return (
+                            <button
+                              key={thumb.id}
+                              type="button"
+                              onClick={() => setActiveIndex(thumbIdx)}
+                              aria-label={`切換至第 ${thumbIdx + 1} 張：${
+                                thumb.title
+                              }`}
+                              className={`relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border transition-all ${
+                                isCurrent
+                                  ? "border-amber-500 ring-2 ring-amber-500/40"
+                                  : "border-[#23292E] opacity-55 hover:opacity-90"
+                              }`}
+                            >
+                              <SafeYoutubeImage
+                                videoId={thumb.youtubeId}
+                                alt={thumb.title}
+                                className="h-full w-full object-cover"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 08 Footer / 頁尾
+      // ----------------------------------------------------------------------------
+      function Footer({ onNavigate }) {
+        return (
+          <footer id="footer" className="scroll-mt-16 bg-[#0B0D0E] py-16">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <div className="flex flex-col justify-between gap-4 border-b border-[#1E2429] pb-8 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-lg font-bold text-[#F4F4F5]">
+                    {SERIES_DATA.titleZh}{" "}
+                    <span className="text-sm font-semibold tracking-[0.2em] text-amber-500">
+                      {SERIES_DATA.titleEn}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-[#9CA6B0]">
+                    單一影集介紹型網站・採低彩度高對比視覺與響應式單頁架構建置
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate("hero")}
+                  className="inline-flex min-h-[44px] w-fit items-center gap-2 rounded-lg border border-[#2C333A] bg-[#13171A] px-4 py-2 text-xs font-semibold text-[#F4F4F5] transition-colors hover:border-amber-500/50 hover:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
+                  <Icon name="arrowUp" className="h-4 w-4" />
+                  回到頂端
+                </button>
+              </div>
+
+              <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
+                {SERIES_DATA.citations.map((group) => (
+                  <div key={group.category} className="min-w-0">
+                    <h3 className="text-xs font-semibold tracking-wider text-[#F4F4F5] uppercase">
+                      {group.category}
+                    </h3>
+                    <ul className="mt-3 space-y-3">
+                      {group.items.map((item) => (
+                        <li key={item.name} className="text-xs leading-relaxed">
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[36px] items-start gap-1.5 py-1 font-medium text-[#D4D4D8] transition-colors hover:text-amber-400"
+                          >
+                            <span className="break-words">{item.name}</span>
+                            <Icon
+                              name="externalLink"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            />
+                          </a>
+                          <p className="text-[#7D8790]">{item.detail}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-10 border-t border-[#1E2429] pt-6 text-xs leading-relaxed text-[#7D8790]">
+                <p>
+                  製作資訊與版權聲明：本網站為非營利之單一影集介紹展示頁面，所有文字資訊皆經公開官方管道查核整理。影集《夢魘絕鎮（FROM）》之劇名、故事設定、官方預告片與宣傳縮圖版權均歸
+                  MGM+ Studios / Amazon MGM Studios 及原版權方所有；主要演員肖像均取自
+                  Wikimedia Commons，並依各原始檔案頁面標示之創用 CC
+                  授權條款合法使用。
+                </p>
+              </div>
+            </div>
+          </footer>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 浮動回到頂端按鈕
+      // ----------------------------------------------------------------------------
+      function FloatingBackToTop({ onNavigate }) {
+        const [visible, setVisible] = useState(false);
+
+        useEffect(() => {
+          const handleScroll = () => {
+            setVisible(window.scrollY > 520);
+          };
+          handleScroll();
+          window.addEventListener("scroll", handleScroll, { passive: true });
+          return () => window.removeEventListener("scroll", handleScroll);
+        }, []);
+
+        if (!visible) return null;
+
+        return (
+          <button
+            type="button"
+            onClick={() => onNavigate("hero")}
+            aria-label="回到頁面頂端"
+            className="fixed right-4 bottom-5 z-30 flex h-12 w-12 items-center justify-center rounded-xl border border-amber-500/45 bg-[#13171A]/90 text-amber-400 shadow-lg backdrop-blur-md transition-all hover:border-amber-400 hover:bg-amber-600 hover:text-[#0B0D0E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:right-6 sm:bottom-6"
+          >
+            <Icon name="arrowUp" className="h-5 w-5" />
+          </button>
+        );
+      }
+
+      // ----------------------------------------------------------------------------
+      // 主元件 App 與畫面掛載
+      // ----------------------------------------------------------------------------
+      function App() {
+        const activeSection = useActiveSection(ALL_SECTION_IDS);
+
+        const handleNavigate = useCallback((targetId) => {
+          scrollToAnchor(targetId);
+        }, []);
+
+        return (
+          <ErrorBoundary>
+            <MagicUIStyles />
+            <div className="min-h-screen overflow-x-clip bg-[#0B0D0E] text-[#F4F4F5] antialiased selection:bg-amber-600/30 selection:text-amber-200">
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-amber-500 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-[#0B0D0E]"
+              >
+                跳至主要內容
+              </a>
+
+              <Navbar
+                activeSection={activeSection}
+                onNavigate={handleNavigate}
+              />
+
+              <main id="main-content">
+                <HeroSection onNavigate={handleNavigate} />
+                <SynopsisSection />
+                <TrailerSection />
+                <SeriesInfoSection />
+                <CastSection />
+                <GallerySection />
+              </main>
+
+              <Footer onNavigate={handleNavigate} />
+              <FloatingBackToTop onNavigate={handleNavigate} />
+            </div>
+          </ErrorBoundary>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
